@@ -1,0 +1,478 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RGB Matrix Image Lab</title>
+
+<style>
+/* 전체 웹사이트의 기본 디자인 */
+body {
+    font-family: Arial, sans-serif;
+    background: #f3f5f8;
+    color: #222;
+    margin: 0;
+    padding: 30px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+h1 {
+    color: #243b63;
+    text-align: center;
+}
+
+.subtitle {
+    text-align: center;
+    color: #777;
+    margin-bottom: 30px;
+}
+
+.section {
+    background: white;
+    padding: 22px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px #0000000c;
+}
+
+button, .upload {
+    background: #243b63;
+    color: white;
+    border: none;
+    padding: 11px 17px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin: 4px;
+}
+
+button:hover, .upload:hover {
+    background: #405c8c;
+}
+
+input[type="file"] {
+    margin: 12px 0;
+}
+
+.preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.preview canvas {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.matrix {
+    background: #f1f3f6;
+    padding: 15px;
+    border-radius: 8px;
+    overflow-x: auto;
+    white-space: pre;
+    font-family: monospace;
+    font-size: 12px;
+    max-height: 250px;
+}
+
+.note {
+    color: #777;
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>RGB Matrix Image Lab</h1>
+    <p class="subtitle">
+        이미지의 RGB 행렬을 분석하고 직접 연산하여 필터를 적용합니다.
+    </p>
+
+    <!-- 1. 이미지 업로드 -->
+    <div class="section">
+        <h2>01. 이미지 업로드</h2>
+        <input type="file" id="imageInput" accept="image/*">
+        <p class="note">JPG, PNG 등의 이미지 파일을 선택하세요.</p>
+    </div>
+
+    <!-- 2. 원본 및 변환 이미지 -->
+    <div class="section">
+        <h2>02. 이미지 미리보기</h2>
+
+        <div class="preview">
+            <div>
+                <h3>원본 이미지</h3>
+                <canvas id="originalCanvas"></canvas>
+            </div>
+
+            <div>
+                <h3>변환 이미지</h3>
+                <canvas id="resultCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 필터 적용 -->
+    <div class="section">
+        <h2>03. 직접 구현한 RGB 연산</h2>
+
+        <button onclick="applyFilter('gray')">흑백</button>
+        <button onclick="applyFilter('sepia')">세피아</button>
+        <button onclick="applyFilter('bright')">화사하게</button>
+        <button onclick="resetImage()">원본으로 복구</button>
+
+        <p class="note">
+            각 필터는 RGB 픽셀값에 직접 수학적 연산을 적용합니다.
+        </p>
+    </div>
+
+    <!-- 4. RGB 행렬 출력 -->
+    <div class="section">
+        <h2>04. RGB 행렬 변환</h2>
+
+        <button onclick="showMatrix()">행렬 확인하기</button>
+        <button onclick="downloadMatrix()">TXT 파일로 저장</button>
+
+        <p id="imageInfo" class="note"></p>
+        <div id="matrixOutput" class="matrix">
+            이미지를 업로드한 뒤 행렬 확인하기를 눌러 주세요.
+        </div>
+    </div>
+
+</div>
+
+<script>
+// 이미지와 캔버스 객체 가져오기
+const imageInput = document.getElementById("imageInput");
+const originalCanvas = document.getElementById("originalCanvas");
+const resultCanvas = document.getElementById("resultCanvas");
+
+const originalCtx = originalCanvas.getContext("2d", {
+    willReadFrequently: true
+});
+
+const resultCtx = resultCanvas.getContext("2d", {
+    willReadFrequently: true
+});
+
+// 원본 픽셀 데이터를 저장할 변수
+let originalData = null;
+let currentData = null;
+let imageWidth = 0;
+let imageHeight = 0;
+
+
+// ------------------------------------
+// 1. 이미지 업로드 및 픽셀 데이터 추출
+// ------------------------------------
+
+imageInput.addEventListener("change", function(event) {
+
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+
+    image.onload = function() {
+
+        imageWidth = image.width;
+        imageHeight = image.height;
+
+        // 이미지 크기에 맞게 캔버스 설정
+        originalCanvas.width = imageWidth;
+        originalCanvas.height = imageHeight;
+
+        resultCanvas.width = imageWidth;
+        resultCanvas.height = imageHeight;
+
+        // 캔버스에 원본 이미지 그리기
+        originalCtx.drawImage(image, 0, 0);
+
+        // 이미지의 모든 픽셀 RGB 데이터 가져오기
+        originalData = originalCtx.getImageData(
+            0, 0, imageWidth, imageHeight
+        );
+
+        // 원본 데이터 복사
+        currentData = new ImageData(
+            new Uint8ClampedArray(originalData.data),
+            imageWidth,
+            imageHeight
+        );
+
+        // 결과 캔버스에 원본 이미지 표시
+        resultCtx.putImageData(currentData, 0, 0);
+
+        document.getElementById("imageInfo").textContent =
+            `이미지 크기: ${imageWidth} × ${imageHeight} 픽셀`;
+
+        document.getElementById("matrixOutput").textContent =
+            "이미지가 준비되었습니다.";
+
+        URL.revokeObjectURL(url);
+    };
+
+    image.onerror = function() {
+        alert("이미지를 불러오지 못했습니다.");
+        URL.revokeObjectURL(url);
+    };
+
+    image.src = url;
+});
+
+
+// ------------------------------------
+// 2. RGB 값을 직접 계산하는 필터 함수
+// ------------------------------------
+
+function applyFilter(type) {
+
+    if (!originalData) {
+        alert("먼저 이미지를 업로드하세요.");
+        return;
+    }
+
+    // 매번 원본 데이터에서 새롭게 연산
+    const data = new Uint8ClampedArray(originalData.data);
+
+    // 한 픽셀은 R, G, B, A 네 개의 값으로 구성
+    for (let i = 0; i < data.length; i += 4) {
+
+        let R = data[i];
+        let G = data[i + 1];
+        let B = data[i + 2];
+
+        // ----------------------------
+        // 흑백 필터
+        // ----------------------------
+        if (type === "gray") {
+
+            // RGB 가중평균으로 밝기 계산
+            const Y =
+                0.299 * R +
+                0.587 * G +
+                0.114 * B;
+
+            R = Y;
+            G = Y;
+            B = Y;
+        }
+
+        // ----------------------------
+        // 세피아 필터
+        // ----------------------------
+        else if (type === "sepia") {
+
+            // 3×3 행렬과 RGB 벡터의 곱셈
+            const newR =
+                0.393 * R +
+                0.769 * G +
+                0.189 * B;
+
+            const newG =
+                0.349 * R +
+                0.686 * G +
+                0.168 * B;
+
+            const newB =
+                0.272 * R +
+                0.534 * G +
+                0.131 * B;
+
+            R = newR;
+            G = newG;
+            B = newB;
+        }
+
+        // ----------------------------
+        // 화사하게 필터
+        // ----------------------------
+        else if (type === "bright") {
+
+            // RGB 평균을 이용해 채도 조절
+            const average = (R + G + B) / 3;
+
+            // 평균에서 각 색상값을 더 멀어지게 하여
+            // 색상의 차이를 강조
+            R = average + (R - average) * 1.25;
+            G = average + (G - average) * 1.25;
+            B = average + (B - average) * 1.25;
+
+            // 밝기를 조금 높임
+            R = R + 15;
+            G = G + 15;
+            B = B + 15;
+        }
+
+        // 계산된 값을 0~255 범위로 제한
+        // Uint8ClampedArray도 값을 자동으로 제한하지만
+        // 연산 과정을 명확히 하기 위해 직접 처리
+        R = Math.max(0, Math.min(255, R));
+        G = Math.max(0, Math.min(255, G));
+        B = Math.max(0, Math.min(255, B));
+
+        // 계산 결과를 새로운 픽셀값에 저장
+        data[i] = R;
+        data[i + 1] = G;
+        data[i + 2] = B;
+
+        // 투명도는 원래 값 유지
+    }
+
+    // 새로운 이미지 데이터 생성
+    currentData = new ImageData(
+        data,
+        imageWidth,
+        imageHeight
+    );
+
+    // 결과 화면에 출력
+    resultCtx.putImageData(currentData, 0, 0);
+}
+
+
+// ------------------------------------
+// 3. 원본 이미지로 되돌리기
+// ------------------------------------
+
+function resetImage() {
+
+    if (!originalData) return;
+
+    currentData = new ImageData(
+        new Uint8ClampedArray(originalData.data),
+        imageWidth,
+        imageHeight
+    );
+
+    resultCtx.putImageData(currentData, 0, 0);
+}
+
+
+// ------------------------------------
+// 4. RGB 데이터를 행렬로 변환
+// ------------------------------------
+
+function makeMatrix() {
+
+    if (!originalData) return null;
+
+    const data = originalData.data;
+
+    // R, G, B 각각의 행렬 생성
+    let RMatrix = [];
+    let GMatrix = [];
+    let BMatrix = [];
+
+    for (let y = 0; y < imageHeight; y++) {
+
+        let rRow = [];
+        let gRow = [];
+        let bRow = [];
+
+        for (let x = 0; x < imageWidth; x++) {
+
+            // 2차원 좌표를 1차원 픽셀 배열의 위치로 변환
+            const index = (y * imageWidth + x) * 4;
+
+            rRow.push(data[index]);
+            gRow.push(data[index + 1]);
+            bRow.push(data[index + 2]);
+        }
+
+        RMatrix.push(rRow);
+        GMatrix.push(gRow);
+        BMatrix.push(bRow);
+    }
+
+    return { RMatrix, GMatrix, BMatrix };
+}
+
+
+// ------------------------------------
+// 5. 행렬 미리보기
+// ------------------------------------
+
+let matrixText = "";
+
+function showMatrix() {
+
+    const matrices = makeMatrix();
+
+    if (!matrices) {
+        alert("먼저 이미지를 업로드하세요.");
+        return;
+    }
+
+    const { RMatrix, GMatrix, BMatrix } = matrices;
+
+    // 미리보기에서는 처음 8행, 8열만 표시
+    // 전체 행렬은 TXT 파일로 저장 가능
+    function preview(matrix) {
+
+        return matrix
+            .slice(0, 8)
+            .map(row => row.slice(0, 8).join(", "))
+            .join("\n");
+    }
+
+    matrixText =
+        `이미지 크기: ${imageWidth} × ${imageHeight}\n\n` +
+        `[R 행렬]\n${RMatrix.map(row => row.join(", ")).join("\n")}\n\n` +
+        `[G 행렬]\n${GMatrix.map(row => row.join(", ")).join("\n")}\n\n` +
+        `[B 행렬]\n${BMatrix.map(row => row.join(", ")).join("\n")}`;
+
+    document.getElementById("matrixOutput").textContent =
+        `[R 행렬 - 앞부분]\n${preview(RMatrix)}\n\n` +
+        `[G 행렬 - 앞부분]\n${preview(GMatrix)}\n\n` +
+        `[B 행렬 - 앞부분]\n${preview(BMatrix)}\n\n` +
+        "※ 전체 행렬은 TXT 파일로 저장할 수 있습니다.";
+}
+
+
+// ------------------------------------
+// 6. 전체 행렬을 TXT 파일로 다운로드
+// ------------------------------------
+
+function downloadMatrix() {
+
+    if (!matrixText) {
+        showMatrix();
+
+        if (!matrixText) return;
+    }
+
+    // 텍스트 파일 생성
+    const blob = new Blob(
+        [matrixText],
+        { type: "text/plain;charset=utf-8" }
+    );
+
+    // 다운로드용 임시 주소 생성
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "RGB_Matrix.txt";
+
+    link.click();
+
+    // 임시 주소 정리
+    URL.revokeObjectURL(url);
+}
+
+</script>
+</body>
+</html>
