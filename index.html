@@ -10,8 +10,8 @@
 /* 전체 웹사이트의 기본 디자인 */
 body {
     font-family: Arial, sans-serif;
-    background: #f3f5f8;
-    color: #222;
+    background: #b3d838;
+    color: #ffd82b;
     margin: 0;
     padding: 30px;
 }
@@ -22,13 +22,13 @@ body {
 }
 
 h1 {
-    color: #243b63;
+    color: #678b35;
     text-align: center;
 }
 
 .subtitle {
     text-align: center;
-    color: #777;
+    color: #829643;
     margin-bottom: 30px;
 }
 
@@ -37,11 +37,11 @@ h1 {
     padding: 22px;
     margin-bottom: 20px;
     border-radius: 12px;
-    box-shadow: 0 2px 10px #0000000c;
+    box-shadow: 0 2px 10px #565427cf;
 }
 
 button, .upload {
-    background: #243b63;
+    background: rgb(255, 230, 0);
     color: white;
     border: none;
     padding: 11px 17px;
@@ -51,7 +51,7 @@ button, .upload {
 }
 
 button:hover, .upload:hover {
-    background: #405c8c;
+    background: rgb(255, 230, 0);
 }
 
 input[type="file"] {
@@ -84,7 +84,7 @@ input[type="file"] {
 }
 
 .note {
-    color: #777;
+    color: #fef8d9;
     font-size: 13px;
 }
 </style>
@@ -93,30 +93,30 @@ input[type="file"] {
 <body>
 <div class="container">
 
-    <h1>RGB Matrix Image Lab</h1>
+    <h1>RGB 행렬 변환 연습기</h1>
     <p class="subtitle">
-        이미지의 RGB 행렬을 분석하고 직접 연산하여 필터를 적용합니다.
+        이미지를 업로드하면 1. 행렬로 변환하고 2 . 직접 구현한 RGB 연산 필터를 적용할 수 있습니다
     </p>
 
     <!-- 1. 이미지 업로드 -->
     <div class="section">
-        <h2>01. 이미지 업로드</h2>
+        <h2>이미지 업로드</h2>
         <input type="file" id="imageInput" accept="image/*">
         <p class="note">JPG, PNG 등의 이미지 파일을 선택하세요.</p>
     </div>
 
     <!-- 2. 원본 및 변환 이미지 -->
     <div class="section">
-        <h2>02. 이미지 미리보기</h2>
+        <h2>미리보기</h2>
 
         <div class="preview">
             <div>
-                <h3>원본 이미지</h3>
+                <h3>원본</h3>
                 <canvas id="originalCanvas"></canvas>
             </div>
 
             <div>
-                <h3>변환 이미지</h3>
+                <h3>필터 적용</h3>
                 <canvas id="resultCanvas"></canvas>
             </div>
         </div>
